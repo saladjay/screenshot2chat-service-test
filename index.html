@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>局域网图床服务器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #e0e7ff 0%, #e9d5ff 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-box strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .info-item {
+            margin: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .info-item::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .upload-form {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px dashed #667eea;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .upload-form:hover {
+            border-color: #764ba2;
+            background: #f0f4ff;
+        }
+
+        .upload-form input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: transform 0.2s ease;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn {
+            margin-top: 15px;
+            padding: 12px 40px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .upload-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .upload-result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .upload-result.success {
+            background: #d1fae5;
+            border: 1px solid #10b981;
+            color: #065f46;
+        }
+
+        .upload-result.error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+        }
+
+        .upload-result a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .upload-result a:hover {
+            text-decoration: underline;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .toolbar button, .btn {
+            padding: 10px 20px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+        }
+
+        .toolbar button:hover, .btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .image-item {
+            display: grid;
+            grid-template-columns: 30px 100px 1fr;
+            gap: 15px;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .image-item:hover {
+            background: #f0f4ff;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .image-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .image-item img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            transition: transform 0.3s ease;
+        }
+
+        .image-item img:hover {
+            transform: scale(1.05);
+            border-color: #667eea;
+        }
+
+        .image-meta {
+            overflow: hidden;
+        }
+
+        .image-meta .filename {
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 5px;
+        }
+
+        .image-meta .stored {
+            color: #6b7280;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+
+        .image-meta .url {
+            display: block;
+            color: #667eea;
+            text-decoration: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.9em;
+        }
+
+        .image-meta .url:hover {
+            text-decoration: underline;
+        }
+
+        textarea, input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95em;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: 'Courier New', monospace;
+        }
+
+        .profile-form {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .profile-row {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 15px;
+            align-items: start;
+            margin-bottom: 20px;
+        }
+
+        .profile-row label {
+            font-weight: 600;
+            color: #374151;
+            padding-top: 12px;
+        }
+
+        .profile-inline {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .profile-inline input[type="checkbox"] {
+            width: auto;
+            margin-right: 5px;
+        }
+
+        .profile-inline label {
+            padding: 0;
+            font-weight: normal;
+        }
+
+        .persona-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .persona-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .persona-item:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .persona-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+
+        .persona-item span {
+            font-size: 0.9em;
+            color: #374151;
+        }
+
+        .persona-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .persona-meta, .persona-count {
+            font-size: 0.9em;
+            color: #6b7280;
+        }
+
+        .persona-count {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .reply-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .reply-table th, .reply-table td {
+            border: 1px solid #e5e7eb;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .reply-table th {
+            background: #f3f4f6;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .reply-table tr:hover {
+            background: #f9fafb;
+        }
+
+        .reply-overall {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .reply-overall-title {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .reply-overall-text {
+            white-space: pre-wrap;
+            color: #374151;
+        }
+
+        .file-name-display {
+            margin-top: 10px;
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .profile-row {
+                grid-template-columns: 1fr;
+            }
+
+            .image-item {
+                grid-template-columns: 30px 80px 1fr;
+            }
+
+            .image-item img {
+                width: 80px;
+                height: 80px;
+            }
+
+            .persona-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .loading::after {
+            content: "...";
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: "."; }
+            40% { content: ".."; }
+            60%, 100% { content: "..."; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ 局域网图床服务器</h1>
+            <p>简单、快速、易用的图片管理工具</p>
+        </div>
+
+        <div class="content">
+            <!-- 服务器信息 -->
+            <div class="section">
+                <div class="info-box">
+                    <strong>📡 服务器信息</strong>
+                    <div class="info-item">IP地址: <span id="serverIp">加载中...</span></div>
+                    <div class="info-item">端口: <span id="serverPort">5000</span></div>
+                    <div class="info-item">上传目录: uploads</div>
+                    <div class="info-item">支持格式: png, jpg, jpeg, gif, webp, bmp</div>
+                </div>
+            </div>
+
+            <!-- 上传图片 -->
+            <div class="section">
+                <h2 class="section-title">📤 上传图片</h2>
+                <form id="uploadForm" class="upload-form">
+                    <label for="uploadFile" class="file-label">
+                        📁 选择图片文件
+                    </label>
+                    <input id="uploadFile" type="file" accept="image/*" required>
+                    <div id="fileName" class="file-name-display"></div>
+                    <br>
+                    <button type="submit" class="upload-btn">🚀 上传图片</button>
+                </form>
+                <div id="uploadResult" class="upload-result"></div>
+            </div>
+
+            <!-- 已上传图片 -->
+            <div class="section">
+                <h2 class="section-title">🖼️ 已上传图片</h2>
+                <div class="toolbar">
+                    <button type="button" onclick="loadImages()">🔄 刷新列表</button>
+                    <button type="button" onclick="selectAll(true)">✅ 全选</button>
+                    <button type="button" onclick="selectAll(false)">❌ 全不选</button>
+                </div>
+                <div id="imageGrid" class="image-grid"></div>
+                
+                <div class="profile-form" style="margin-top: 20px;">
+                    <div class="profile-row">
+                        <label for="insertTextInput">插入文字</label>
+                        <div class="profile-inline">
+                            <input id="insertTextInput" type="text" placeholder="输入要插入到 content 的文字" />
+                            <button type="button" class="btn" onclick="insertTextToContent()">➕ 插入</button>
+                        </div>
+                    </div>
+                </div>
+                <textarea id="selectedOutput" readonly placeholder="选中图片的URL会显示在这里"></textarea>
+            </div>
+
+            <!-- API 配置 -->
+            <div class="section">
+                <h2 class="section-title">⚙️ API 配置</h2>
+                <div class="profile-form">
+                    <div class="profile-row">
+                        <label for="languageInput">语言 (language)</label>
+                        <select id="languageInput">
+                            <option value="en">English (en)</option>
+                            <option value="zh">中文 (zh)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="sceneInput">场景 (scene)</label>
+                        <select id="sceneInput">
+                            <option value="1">场景 1</option>
+                            <option value="2">场景 2</option>
+                            <option value="3">场景 3</option>
+                        </select>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="userIdInput">用户ID (user_id)</label>
+                        <input id="userIdInput" type="text" placeholder="例如：user123" />
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="sessionIdInput">会话ID (session_id)</label>
+                        <div class="profile-inline">
+                            <input id="sessionIdInput" type="text" placeholder="例如：123" style="flex: 1;" />
+                            <button type="button" class="btn" onclick="genSessionId()">🎲 生成</button>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="requestIdInput">请求ID (request_id)</label>
+                        <input id="requestIdInput" type="text" placeholder="可选" />
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="confThresholdInput">置信度阈值</label>
+                        <input id="confThresholdInput" type="number" min="0" max="1" step="0.01" placeholder="可选：0.0 - 1.0" />
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label>开关选项</label>
+                        <div class="profile-inline">
+                            <label><input id="replyInput" type="checkbox" checked /> reply</label>
+                            <label><input id="sceneAnalysisInput" type="checkbox" /> scene_analysis</label>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="genderInput">性别 (gender)</label>
+                        <select id="genderInput">
+                            <option value="">未填写</option>
+                            <option value="male">男</option>
+                            <option value="female">女</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="ageInput">年龄 (age)</label>
+                        <input id="ageInput" type="number" min="0" max="120" step="1" placeholder="例如：28" />
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label>人设信息 (persona)</label>
+                        <div style="width: 100%;">
+                            <div class="persona-header">
+                                <div class="persona-meta">最多选择 3 个</div>
+                                <div id="personaCount" class="persona-count">已选 0/3</div>
+                            </div>
+                            <div id="personaOptions" class="persona-grid"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="otherPropertiesOutput">other_properties</label>
+                        <textarea id="otherPropertiesOutput" readonly placeholder="会自动生成 JSON 字符串"></textarea>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="finalOutput">完整请求 JSON</label>
+                        <textarea id="finalOutput" readonly placeholder="这里会生成 PredictRequest 完整请求 JSON"></textarea>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label></label>
+                        <button id="sendPredictBtn" type="button" class="btn" onclick="sendPredictRequest()" style="width: auto;">
+                            🚀 发送请求
+                        </button>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label for="predictResponseOutput">返回内容</label>
+                        <textarea id="predictResponseOutput" readonly placeholder="这里显示服务端返回内容"></textarea>
+                    </div>
+                    
+                    <div class="profile-row">
+                        <label>建议回复</label>
+                        <div id="suggestedRepliesOutput" style="width: 100%; min-height: 100px; padding: 15px; background: white; border-radius: 8px; border: 2px solid #e5e7eb;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        const contentItems = [];
+        const personaOptionsData = [
+            { id: 1, code: 'GENTLE', name: '温柔', category: 'PERSONALITY' },
+            { id: 2, code: 'DELICATE', name: '细腻', category: 'PERSONALITY' },
+            { id: 3, code: 'HUMOROUS', name: '幽默', category: 'PERSONALITY' },
+            { id: 4, code: 'PURE', name: '纯情', category: 'PERSONALITY' },
+            { id: 5, code: 'ROMANTIC', name: '浪漫', category: 'PERSONALITY' },
+            { id: 6, code: 'MATURE', name: '成熟', category: 'PERSONALITY' },
+            { id: 7, code: 'WISE', name: '睿智', category: 'PERSONALITY' },
+            { id: 8, code: 'WITTY', name: '风趣', category: 'PERSONALITY' },
+            { id: 9, code: 'CUTE', name: '可爱', category: 'PERSONALITY' },
+            { id: 10, code: 'PLAYFUL', name: '俏皮', category: 'PERSONALITY' },
+            { id: 11, code: 'COLD', name: '高冷', category: 'PERSONALITY' },
+            { id: 12, code: 'SHY', name: '害羞', category: 'PERSONALITY' },
+            { id: 13, code: 'INTROVERTED', name: '内向', category: 'PERSONALITY' },
+            { id: 14, code: 'BRAVE', name: '勇敢', category: 'PERSONALITY' },
+            { id: 15, code: 'OPEN_MINDED', name: '思想开放', category: 'PERSONALITY' },
+            { id: 16, code: 'BALANCED', name: '平衡', category: 'PERSONALITY' },
+            { id: 17, code: 'TOLERANT', name: '包容', category: 'PERSONALITY' },
+            { id: 18, code: 'RESILIENT', name: '坚韧', category: 'PERSONALITY' },
+            { id: 19, code: 'HIGH_IQ', name: '高智商', category: 'ABILITY' },
+            { id: 20, code: 'HIGH_EQ', name: '高情商', category: 'ABILITY' },
+            { id: 21, code: 'INTELLIGENT', name: '聪慧', category: 'ABILITY' },
+            { id: 22, code: 'LEARNED', name: '博学', category: 'ABILITY' },
+            { id: 23, code: 'TALENTED', name: '才华横溢', category: 'ABILITY' },
+            { id: 24, code: 'ELEGANT', name: '优雅', category: 'TEMPERAMENT' },
+            { id: 25, code: 'GENTLEMAN', name: '绅士', category: 'TEMPERAMENT' },
+            { id: 26, code: 'DOMINEERING', name: '霸气', category: 'TEMPERAMENT' },
+            { id: 27, code: 'SUNNY', name: '阳光', category: 'TEMPERAMENT' },
+            { id: 28, code: 'REFINED', name: '斯文', category: 'TEMPERAMENT' },
+            { id: 29, code: 'ROGUE_HANDSOME', name: '痞帅', category: 'TEMPERAMENT' },
+            { id: 30, code: 'DEMONIC', name: '妖孽', category: 'TEMPERAMENT' },
+            { id: 31, code: 'ASCETIC', name: '禁欲', category: 'TEMPERAMENT' },
+            { id: 32, code: 'SEDUCTIVE', name: '邪魅', category: 'TEMPERAMENT' },
+            { id: 33, code: 'DISSOLUTE', name: '风流', category: 'TEMPERAMENT' },
+            { id: 34, code: 'SICKLY_CUTE', name: '病娇', category: 'TEMPERAMENT' },
+            { id: 35, code: 'UNIQUE', name: '独特', category: 'TEMPERAMENT' },
+            { id: 36, code: 'WARM_MAN', name: '暖男', category: 'RELATION' },
+            { id: 37, code: 'LOYAL_DOG', name: '忠犬', category: 'RELATION' },
+            { id: 38, code: 'OVERBEARING', name: '霸道', category: 'RELATION' },
+            { id: 39, code: 'STRONG', name: '强势', category: 'RELATION' },
+            { id: 40, code: 'ACTIVE', name: '主动', category: 'RELATION' },
+            { id: 41, code: 'CONSIDERATE', name: '体贴', category: 'RELATION' },
+            { id: 42, code: 'UNDERSTANDING', name: '善解人意', category: 'RELATION' }
+        ];
+
+        // 工具函数
+        function escapeHtml(s) {
+            return String(s)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function showUploadResult(html, isSuccess = true) {
+            const box = document.getElementById('uploadResult');
+            if (!box) return;
+            box.style.display = 'block';
+            box.className = 'upload-result ' + (isSuccess ? 'success' : 'error');
+            box.innerHTML = html;
+        }
+
+        // 上传表单初始化
+        function initUploadForm() {
+            const form = document.getElementById('uploadForm');
+            const fileInput = document.getElementById('uploadFile');
+            const fileNameDisplay = document.getElementById('fileName');
+            
+            if (!form || !fileInput) return;
+
+            // 显示选中的文件名
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    fileNameDisplay.textContent = '已选择: ' + e.target.files[0].name;
+                } else {
+                    fileNameDisplay.textContent = '';
+                }
+            });
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!fileInput.files || !fileInput.files.length) return;
+
+                const fd = new FormData();
+                fd.append('file', fileInput.files[0]);
+
+                showUploadResult('上传中...', true);
+
+                let data;
+                try {
+                    const resp = await fetch('/upload', { method: 'POST', body: fd });
+                    data = await resp.json();
+                } catch (err) {
+                    showUploadResult('上传失败：' + escapeHtml(String(err)), false);
+                    return;
+                }
+
+                if (data && data.success) {
+                    const url = data.url || '';
+                    const original = data.original_filename || '';
+                    showUploadResult(
+                        '✅ ' + (original ? ('原始文件名：' + escapeHtml(original) + '<br>') : '') +
+                        '上传成功！<br>URL: <a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(url) + '</a>',
+                        true
+                    );
+                    fileInput.value = '';
+                    fileNameDisplay.textContent = '';
+                    await loadImages();
+                } else {
+                    showUploadResult('❌ 上传失败：' + escapeHtml(JSON.stringify(data)), false);
+                }
+            });
+        }
+
+        // 加载图片列表
+        async function loadImages() {
+            const grid = document.getElementById('imageGrid');
+            grid.innerHTML = '<div class="loading">加载中</div>';
+
+            let data;
+            try {
+                const resp = await fetch('/list');
+                data = await resp.json();
+                
+                // 更新服务器信息
+                if (data.server_ip) {
+                    document.getElementById('serverIp').textContent = data.server_ip;
+                }
+            } catch (e) {
+                grid.innerHTML = '<div style="text-align: center; padding: 40px; color: #ef4444;">❌ 加载失败：' + String(e) + '</div>';
+                return;
+            }
+
+            const images = (data && data.images) ? data.images : [];
+            if (!images.length) {
+                grid.innerHTML = '<div style="text-align: center; padding: 40px; color: #6b7280;">📭 暂无图片，请先上传。</div>';
+                return;
+            }
+
+            grid.innerHTML = '';
+            for (const img of images) {
+                const item = document.createElement('div');
+                item.className = 'image-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'img-check';
+                checkbox.dataset.url = img.url;
+                checkbox.checked = hasUrlInContent(img.url);
+                checkbox.addEventListener('change', () => {
+                    handleUrlToggle(checkbox.dataset.url, checkbox.checked);
+                    updateSelectedOutput();
+                });
+
+                const preview = document.createElement('img');
+                preview.src = img.local_url || ('/images/' + img.filename);
+                preview.alt = img.filename;
+                preview.loading = 'lazy';
+
+                const meta = document.createElement('div');
+                meta.className = 'image-meta';
+
+                const filename = document.createElement('div');
+                filename.className = 'filename';
+                const displayName = img.original_filename || img.filename;
+                filename.textContent = displayName;
+
+                let stored = null;
+                if (img.original_filename && img.filename && img.original_filename !== img.filename) {
+                    stored = document.createElement('div');
+                    stored.className = 'stored';
+                    stored.textContent = '存储名: ' + img.filename;
+                }
+
+                const link = document.createElement('a');
+                link.className = 'url';
+                link.href = img.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = img.url;
+
+                meta.appendChild(filename);
+                if (stored) meta.appendChild(stored);
+                meta.appendChild(link);
+
+                item.appendChild(checkbox);
+                item.appendChild(preview);
+                item.appendChild(meta);
+                grid.appendChild(item);
+            }
+
+            updateSelectedOutput();
+        }
+
+        // Content 管理
+        function hasUrlInContent(url) {
+            return contentItems.some((it) => it.kind === 'url' && it.value === url);
+        }
+
+        function handleUrlToggle(url, checked) {
+            if (!url) return;
+            for (let i = contentItems.length - 1; i >= 0; i--) {
+                const it = contentItems[i];
+                if (it.kind === 'url' && it.value === url) contentItems.splice(i, 1);
+            }
+            if (checked) {
+                contentItems.push({ kind: 'url', value: url });
+            }
+        }
+
+        function getContentValues() {
+            return contentItems.map((it) => it.value);
+        }
+
+        function insertTextToContent() {
+            const input = document.getElementById('insertTextInput');
+            if (!input) return;
+            const text = (input.value || '').trim();
+            if (!text) return;
+            contentItems.push({ kind: 'text', value: text });
+            input.value = '';
+            updateSelectedOutput();
+        }
+
+        function updateSelectedOutput() {
+            const output = document.getElementById('selectedOutput');
+            output.value = getContentValues().join('\n');
+            updateFinalOutput();
+        }
+
+        function selectAll(checked) {
+            const checks = document.querySelectorAll('.img-check');
+            for (const c of checks) {
+                c.checked = checked;
+                handleUrlToggle(c.dataset ? c.dataset.url : '', checked);
+            }
+            updateSelectedOutput();
+        }
+
+        // Persona 管理
+        function updatePersonaCount() {
+            const countBox = document.getElementById('personaCount');
+            const selected = getSelectedPersonaCodes();
+            if (countBox) countBox.textContent = `已选 ${selected.length}/3`;
+            const checks = document.querySelectorAll('#personaOptions input[type="checkbox"]');
+            const disable = selected.length >= 3;
+            for (const c of checks) {
+                if (!c.checked) c.disabled = disable;
+            }
+        }
+
+        function getSelectedPersonaCodes() {
+            const checks = document.querySelectorAll('#personaOptions input[type="checkbox"]:checked');
+            const codes = [];
+            for (const c of checks) {
+                if (c.dataset && c.dataset.code) codes.push(c.dataset.code);
+            }
+            return codes;
+        }
+
+        function initPersonaOptions() {
+            const box = document.getElementById('personaOptions');
+            if (!box) return;
+            box.innerHTML = '';
+            for (const item of personaOptionsData) {
+                const label = document.createElement('label');
+                label.className = 'persona-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.dataset.code = item.code;
+                checkbox.addEventListener('change', () => {
+                    updatePersonaCount();
+                    updateFinalOutput();
+                });
+
+                const text = document.createElement('span');
+                text.textContent = item.name;
+
+                label.appendChild(checkbox);
+                label.appendChild(text);
+                box.appendChild(label);
+            }
+            updatePersonaCount();
+        }
+
+        // 表单值获取
+        function _getValue(id) {
+            const el = document.getElementById(id);
+            return el ? el.value : '';
+        }
+
+        function _getChecked(id) {
+            const el = document.getElementById(id);
+            return !!(el && el.checked);
+        }
+
+        function genSessionId() {
+            const el = document.getElementById('sessionIdInput');
+            if (!el) return;
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                el.value = crypto.randomUUID();
+            } else {
+                el.value = String(Date.now());
+            }
+            updateFinalOutput();
+        }
+
+        function getOtherPropertiesString() {
+            const gender = _getValue('genderInput');
+            const ageRaw = _getValue('ageInput');
+            const age = ageRaw === '' ? null : Number(ageRaw);
+            const persona = getSelectedPersonaCodes();
+            const obj = { gender, age, persona };
+            return JSON.stringify(obj);
+        }
+
+        function getPredictRequest() {
+            const content = getContentValues();
+            const language = _getValue('languageInput') || 'en';
+            const sceneRaw = _getValue('sceneInput') || '1';
+            const user_id = _getValue('userIdInput') || '';
+            const session_id = _getValue('sessionIdInput') || '';
+            const request_id_raw = _getValue('requestIdInput');
+            const conf_threshold_raw = _getValue('confThresholdInput');
+            const reply = _getChecked('replyInput');
+            const scene_analysis = _getChecked('sceneAnalysisInput');
+
+            const scene = Number(sceneRaw);
+            const request_id = request_id_raw === '' ? null : request_id_raw;
+            const conf_threshold = conf_threshold_raw === '' ? null : Number(conf_threshold_raw);
+            const other_properties = getOtherPropertiesString();
+
+            return {
+                content,
+                language,
+                scene,
+                user_id,
+                other_properties,
+                session_id,
+                request_id,
+                conf_threshold,
+                reply,
+                scene_analysis,
+            };
+        }
+
+        function updateFinalOutput() {
+            const otherBox = document.getElementById('otherPropertiesOutput');
+            if (otherBox) otherBox.value = getOtherPropertiesString();
+
+            const finalBox = document.getElementById('finalOutput');
+            if (!finalBox) return;
+            const obj = getPredictRequest();
+            finalBox.value = JSON.stringify(obj, null, 2);
+        }
+
+        // API 请求
+        function showPredictResponse(text) {
+            const box = document.getElementById('predictResponseOutput');
+            if (!box) return;
+            box.value = String(text || '');
+        }
+
+        function showSuggestedReplies(value) {
+            const box = document.getElementById('suggestedRepliesOutput');
+            if (!box) return;
+            box.innerHTML = '';
+            if (!value) return;
+
+            if (Array.isArray(value)) {
+                const pre = document.createElement('pre');
+                pre.style.margin = '0';
+                pre.style.whiteSpace = 'pre-wrap';
+                pre.textContent = value.map((x) => String(x)).join('\n');
+                box.appendChild(pre);
+                return;
+            }
+
+            if (typeof value === 'object') {
+                const overall = value.overall_advice;
+                if (overall !== undefined && overall !== null && String(overall).trim() !== '') {
+                    const overallWrap = document.createElement('div');
+                    overallWrap.className = 'reply-overall';
+
+                    const title = document.createElement('div');
+                    title.className = 'reply-overall-title';
+                    title.textContent = 'overall_advice';
+
+                    const text = document.createElement('div');
+                    text.className = 'reply-overall-text';
+                    text.textContent = String(overall);
+
+                    overallWrap.appendChild(title);
+                    overallWrap.appendChild(text);
+                    box.appendChild(overallWrap);
+                }
+
+                const replies = value.replies;
+                if (Array.isArray(replies) && replies.length) {
+                    const table = document.createElement('table');
+                    table.className = 'reply-table';
+
+                    const thead = document.createElement('thead');
+                    const hr = document.createElement('tr');
+                    const h1 = document.createElement('th');
+                    h1.textContent = '#';
+                    const h2 = document.createElement('th');
+                    h2.textContent = 'text';
+                    const h3 = document.createElement('th');
+                    h3.textContent = 'reasoning';
+                    hr.appendChild(h1);
+                    hr.appendChild(h2);
+                    hr.appendChild(h3);
+                    thead.appendChild(hr);
+                    table.appendChild(thead);
+
+                    const tbody = document.createElement('tbody');
+                    for (let i = 0; i < replies.length; i++) {
+                        const r = replies[i] || {};
+                        const tr = document.createElement('tr');
+
+                        const td1 = document.createElement('td');
+                        td1.textContent = String(i + 1);
+
+                        const td2 = document.createElement('td');
+                        td2.textContent = r.text === undefined || r.text === null ? '' : String(r.text);
+
+                        const td3 = document.createElement('td');
+                        td3.textContent = r.reasoning === undefined || r.reasoning === null ? '' : String(r.reasoning);
+
+                        tr.appendChild(td1);
+                        tr.appendChild(td2);
+                        tr.appendChild(td3);
+                        tbody.appendChild(tr);
+                    }
+                    table.appendChild(tbody);
+                    box.appendChild(table);
+                    return;
+                }
+
+                const pre = document.createElement('pre');
+                pre.style.margin = '0';
+                pre.style.whiteSpace = 'pre-wrap';
+                try {
+                    pre.textContent = JSON.stringify(value, null, 2);
+                } catch (e) {
+                    pre.textContent = String(value);
+                }
+                box.appendChild(pre);
+                return;
+            }
+
+            const pre = document.createElement('pre');
+            pre.style.margin = '0';
+            pre.style.whiteSpace = 'pre-wrap';
+            pre.textContent = String(value);
+            box.appendChild(pre);
+        }
+
+        async function sendPredictRequest() {
+            const payload = getPredictRequest();
+            if (!payload.content || !payload.content.length) {
+                showPredictResponse('❌ content 不能为空');
+                return;
+            }
+
+            const btn = document.getElementById('sendPredictBtn');
+            if (btn) btn.disabled = true;
+            showPredictResponse('⏳ 请求中...');
+            showSuggestedReplies('');
+
+            let resp;
+            try {
+                resp = await fetch('/api/v1/ChatAnalysis/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+            } catch (err) {
+                showPredictResponse('❌ 请求失败：' + String(err));
+                if (btn) btn.disabled = false;
+                return;
+            }
+
+            let raw = '';
+            try {
+                raw = await resp.text();
+            } catch (err) {
+                raw = String(err);
+            }
+
+            let parsed = null;
+            try {
+                parsed = JSON.parse(raw);
+            } catch (e) {
+            }
+
+            let bodyText = raw;
+            if (parsed !== null) {
+                try {
+                    bodyText = JSON.stringify(parsed, null, 2);
+                } catch (e) {
+                    bodyText = raw;
+                }
+            }
+
+            showPredictResponse('HTTP ' + String(resp.status) + '\n\n' + bodyText);
+            if (parsed && typeof parsed === 'object' && 'suggested_replies' in parsed) {
+                showSuggestedReplies(parsed.suggested_replies);
+            } else {
+                showSuggestedReplies('');
+            }
+            if (btn) btn.disabled = false;
+        }
+
+        // 页面加载初始化
+        window.addEventListener('load', () => {
+            initUploadForm();
+            loadImages();
+            initPersonaOptions();
+
+            const insertTextInput = document.getElementById('insertTextInput');
+            if (insertTextInput) {
+                insertTextInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        insertTextToContent();
+                    }
+                });
+            }
+
+            const ids = [
+                'languageInput',
+                'sceneInput',
+                'userIdInput',
+                'sessionIdInput',
+                'requestIdInput',
+                'confThresholdInput',
+                'replyInput',
+                'sceneAnalysisInput',
+                'genderInput',
+                'ageInput',
+            ];
+            for (const id of ids) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+                const ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+                el.addEventListener(ev, updateFinalOutput);
+            }
+
+            const userIdInput = document.getElementById('userIdInput');
+            if (userIdInput && !userIdInput.value) userIdInput.value = 'user123';
+            const sessionIdInput = document.getElementById('sessionIdInput');
+            if (sessionIdInput && !sessionIdInput.value) genSessionId();
+
+            updateFinalOutput();
+        });
+    </script>
+</body>
+</html>
